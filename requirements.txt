@@ -1171,9 +1171,9 @@ twisted==26.10.0 \
     --hash=sha256:3732f42af218925a0fe78d6668db55853f7fb532245a89a2669babe7d3000fa8 \
     --hash=sha256:5f0355403e507fc23ceea85e9dbb4bc59335aabde41dd324e8b8cea180dd38de
     # via daphne
-txaio==26.6.1 \
-    --hash=sha256:3ee900b2331c93457530fddbccc1a320c4e2d7ac8f9073d01c3fbe87762ccb35 \
-    --hash=sha256:91a84a7825485a367c0b070c7399824c0e1a1e8c071cbdf3882dd3146dab587b
+txaio==26.11.1 \
+    --hash=sha256:036e11153f7cf73351ad4d001dbda3b139941cac0708a39b8fb663482383d3d9 \
+    --hash=sha256:c0f8f8d3571112ada72dbb4d2282dc9aca895e392283c2a63eb301386375e072
     # via autobahn
 typing-extensions==4.16.0 \
     --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8 \
