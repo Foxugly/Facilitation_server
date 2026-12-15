@@ -8,7 +8,7 @@ channels>=4.3.2,<5
 channels-redis>=4.3.0,<5
 daphne>=4.2.3,<5
 celery==5.7.0
-redis==8.2.0
+redis==8.2.1
 psycopg[binary]>=3.3.9,<4
 requests>=2.34.2,<3
 msal>=1.39.0,<2
