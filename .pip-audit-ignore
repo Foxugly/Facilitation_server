@@ -9,3 +9,4 @@
 # puis la supprimer ou repousser sa date. Fichier vide = aucune exception.
 
 CVE-2026-106454 2027-01-18 # twisted 26.4.0 (via daphne) : ReDoS dans twisted.mail.imap4 (GHSA-8pqf-f4m5-798g), aucun correctif publié ; module IMAP jamais chargé ici
+CVE-2026-137940 2027-01-23 # pillow 13.0.0 : ImageMath, division/modulo entiers (GHSA-rr9w-vmjp-9cg9), aucun correctif publié ; ImageMath jamais utilisé ici — #92
