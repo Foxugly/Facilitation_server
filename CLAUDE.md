@@ -637,7 +637,7 @@ Weighted Ranking, QCM/Poll, ROTI.
   départ, était déjà celle de Fabric — un index partagé mélangerait les channel layers de deux
   applications ; attribution dans `OPERATIONS.md` §3.4). Base et rôle SQL `facilitation`, SSM
   `/facilitation/prod`, env `/run/facilitation/.env`, arbre
-  `/var/www/django_websites/Facilitation_server`, rôle IAM `facilitation-deploy`.
+  `/srv/facilitation/Facilitation_server`, rôle IAM `facilitation-deploy`.
   **Ne pas réutiliser une valeur de Poker :** jusqu'au 2026-09-10, `deploy/` et `deploy.yml`
   pointaient encore sur `Poker_server` / `/run/poker` / `/poker/prod` — un déploiement aurait
   visé l'installation Poker vivante.
@@ -719,14 +719,13 @@ Push sur `main` → GitHub Actions (`.github/workflows/deploy.yml`) joue pytest 
 PostgreSQL 16** (délibérément, pas sqlite — sqlite est assez permissif pour masquer des
 endpoints cassés), puis OIDC → SSM. Root installe les units systemd / le vhost nginx / le
 script env-fetch **depuis le blob git committé**, puis lance `deploy/deploy.sh` en tant que
-`django`. Ne jamais `cp` un artefact chargé par root depuis l'arbre inscriptible par django
+`facilitation`. Ne jamais `cp` un artefact chargé par root depuis l'arbre inscriptible par l'app
 (escalade de privilèges, OPERATIONS.md §3.10/§3.11).
 
 Cinq units : `facilitation-env-fetch` (oneshot, SSM → `/run/facilitation/.env` en tmpfs),
 `facilitation-gunicorn` (API HTTP, 8011), `facilitation-asgi` (daphne, WebSockets, 8009),
-`facilitation-celery`, `facilitation-celery-beat`. `facilitation-gunicorn` est redémarré **par
-root** dans la commande SSM, après `deploy.sh` (la délégation sudoers de `django` lui est
-antérieure), et doit répondre sur `/health/` **avant** que le vhost nginx soit installé :
+`facilitation-celery`, `facilitation-celery-beat`. Root redémarre les units dans la commande
+SSM, après `deploy.sh` (l'utilisateur `facilitation` n'a aucun sudo) ; `facilitation-gunicorn` doit répondre sur `/health/` **avant** que le vhost nginx soit installé :
 un gunicorn qui ne démarre pas arrête le déploiement sans basculer nginx. Un déploiement
 de code **ne redémarre pas** `env-fetch` : une valeur SSM modifiée exige un restart explicite.
 
@@ -756,9 +755,9 @@ utilisateurs de l'API (JWT) n'en voient rien.
 - **Téléphone perdu / compte bloqué** (sur la box, comme l'unit de l'app le lancerait) :
 
   ```bash
-  sudo systemd-run --wait --pipe --quiet --uid=django --gid=www-data \
-    -p EnvironmentFile=/run/facilitation/.env -p WorkingDirectory=/var/www/django_websites/Facilitation_server \
-    /var/www/django_websites/Facilitation_server/.venv/bin/python manage.py admin_2fa_reset <email>
+  sudo systemd-run --wait --pipe --quiet --uid=facilitation --gid=facilitation \
+    -p EnvironmentFile=/run/facilitation/.env -p WorkingDirectory=/srv/facilitation/Facilitation_server \
+    /srv/facilitation/Facilitation_server/.venv/bin/python manage.py admin_2fa_reset <email>
   ```
 
   supprime les appareils de l'utilisateur (réenrôlement au prochain login admin) ; `--unlock` ne vide

@@ -129,3 +129,13 @@ def test_sans_variable_une_connexion_par_requete():
 
     assert settings.DATABASES["default"]["CONN_MAX_AGE"] == 0
     assert settings.DATABASES["default"]["CONN_HEALTH_CHECKS"] is True
+
+
+def test_plus_rien_ne_tourne_sous_django():
+    """Le site a son propre utilisateur (OPERATIONS.md §3.31)."""
+    racine = Path(__file__).resolve().parents[2]
+    for fichier in [*(racine / "deploy").rglob("*"), racine / ".github/workflows/deploy.yml"]:
+        if fichier.is_file():
+            texte = fichier.read_text(encoding="utf-8")
+            for reste in ("/var/www/django_websites", "sudo -u django", "User=django", "django:www-data"):
+                assert reste not in texte, (fichier.name, reste)

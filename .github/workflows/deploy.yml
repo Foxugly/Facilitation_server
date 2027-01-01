@@ -151,11 +151,11 @@ jobs:
     steps:
       # OIDC -> SSM (no static SSH key). AWS-RunShellScript runs as root: it
       # installs every root-loaded artifact (units, nginx vhost, the env-fetch
-      # oneshot) from the COMMITTED GIT BLOB — never by cp-ing the django tree
-      # (§3.10 / §3.11 privileged-install model) — then runs deploy.sh as django.
+      # oneshot) from the COMMITTED GIT BLOB — never by cp-ing the app's tree
+      # (§3.10 / §3.11 privileged-install model) — then runs deploy.sh as facilitation.
       # Root reads those blobs from ITS OWN bare mirror (/var/lib/fleet-deploy,
       # root:root 700), fetched from GitHub at the exact pushed SHA — never from
-      # the django-owned checkout, whose .git (refs, config, hooks) django could
+      # the app-owned checkout, whose .git (refs, config, hooks) the app could
       # rewrite to make root install or run attacker content.
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
@@ -173,14 +173,15 @@ jobs:
           { "commands": [
             "set -eu",
             "export HOME=/root",
-            "APP=/var/www/django_websites/Facilitation_server",
+            "APP=/srv/facilitation/Facilitation_server",
             "SHA=${{ github.sha }}",
             "M=/var/lib/fleet-deploy/Facilitation_server.git",
             "git config --global --fixed-value --unset-all safe.directory $APP || true",
             "install -d -m 700 -o root -g root /var/lib/fleet-deploy",
             "[ -d $M ] || git init --quiet --bare $M",
-            "git --git-dir=$M fetch --quiet --depth=1 https://github.com/Foxugly/Facilitation_server.git $SHA",
-            "git --git-dir=$M cat-file -e $SHA^{commit}",
+            "! git --git-dir=$M rev-parse --is-shallow-repository | grep -qx true || git --git-dir=$M fetch --quiet --unshallow https://github.com/Foxugly/Facilitation_server.git refs/heads/main",
+            "git --git-dir=$M fetch --quiet https://github.com/Foxugly/Facilitation_server.git refs/heads/main && git --git-dir=$M cat-file -e $SHA^{commit}",
+            "git --git-dir=$M merge-base --is-ancestor $SHA FETCH_HEAD || { echo REFUS : $SHA n est pas sur main >&2; exit 1; }",
             "git --git-dir=$M show $SHA:deploy/fetch-env-from-ssm.sh > /usr/local/sbin/facilitation-env-fetch.sh",
             "chown root:root /usr/local/sbin/facilitation-env-fetch.sh && chmod 0755 /usr/local/sbin/facilitation-env-fetch.sh",
             "for u in facilitation-env-fetch facilitation-asgi facilitation-gunicorn facilitation-celery facilitation-celery-beat; do git --git-dir=$M show $SHA:deploy/systemd/$u.service > /etc/systemd/system/$u.service; done",
@@ -188,19 +189,20 @@ jobs:
             "# facilitation-celery{,-beat} sont VOLONTAIREMENT absents du enable ci-dessous :",
             "# la box n'a pas la RAM pour les porter (voir CLAUDE.md, incident du 2026-09-10).",
             "# Les units restent installees ; les activer est une decision explicite, prise hors",
-            "# bande. Un enable ici les rallumerait a chaque deploiement, et deploy.sh les",
-            "# redemarrerait dans la foulee puisqu'il se fie a is-enabled.",
+            "# bande. Un enable ici les rallumerait a chaque deploiement.",
             "systemctl enable facilitation-env-fetch facilitation-asgi facilitation-gunicorn",
             "systemctl restart --job-mode=ignore-dependencies facilitation-env-fetch",
             "# --job-mode=ignore-dependencies : seul facilitation-env-fetch est relance (relecture",
             "# SSM). Sans lui, le restart se propageait via Requires= aux units de l'app, qui",
             "# demarraient pendant le `git reset` et importaient le NOUVEAU code avec l'ANCIEN venv",
-            "# (ModuleNotFoundError 5-10 s, billing 23/11). deploy.sh les relance une seule fois, a",
+            "# (ModuleNotFoundError 5-10 s, billing 23/11). Root les relance une seule fois, a",
             "# la fin : nouveau code, verrou installe, env relu.",
-            "sudo -u django bash -c 'umask 027; cd '$APP' && git fetch --quiet origin main && git reset --hard --quiet origin/main'",
-            "sudo -u django bash $APP/deploy/deploy.sh",
-            "# gunicorn (HTTP API) is restarted by root here: deploy.sh runs as django, whose",
-            "# sudoers grant predates the unit. It must answer /health/ BEFORE nginx is pointed",
+            "sudo -u facilitation bash -c 'umask 027; cd '$APP' && git fetch --quiet origin main && git reset --hard --quiet '$SHA",
+            "sudo -u facilitation bash $APP/deploy/deploy.sh",
+            "systemctl restart facilitation-asgi",
+            "# celery : seulement les units qu un operateur laisse activees (incident RAM du 2026-09-10).",
+            "for u in facilitation-celery facilitation-celery-beat; do if systemctl is-enabled --quiet $u; then systemctl restart $u; else echo $u desactive, non redemarre; fi; done",
+            "# gunicorn (HTTP API): it must answer /health/ BEFORE nginx is pointed",
             "# at it: the vhost is installed only after this check, so a gunicorn that fails",
             "# to start stops the deploy (set -eu) with the previous vhost still in place.",
             "systemctl restart facilitation-gunicorn",
