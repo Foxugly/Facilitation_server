@@ -188,7 +188,8 @@ PARLER_LANGUAGES = {
 }
 
 STATIC_URL = "static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
+# In prod: a folder outside the code (nginx reads only that one and media/).
+STATIC_ROOT = BASE_DIR / env("STATIC_ROOT", default="staticfiles")
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / env("MEDIA_ROOT_DIR", default="media")
 # Public origin where MEDIA_URL is served (this API host). Used off-request to

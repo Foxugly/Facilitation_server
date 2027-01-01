@@ -8,7 +8,7 @@
 # instance role over IMDS (no AWS keys on disk).
 #
 # §3.10: this script runs as root, so it is installed root:root 0755 at
-# /usr/local/sbin/facilitation-env-fetch.sh (NOT executed from the django tree). This
+# /usr/local/sbin/facilitation-env-fetch.sh (NOT executed from the app's tree). This
 # file is the versioned source, copied there by root from the committed git blob.
 # =============================================================================
 set -euo pipefail
@@ -20,13 +20,13 @@ RUN_DIR="/run/facilitation"
 ENV_FILE="$RUN_DIR/.env"
 TMP_FILE="$RUN_DIR/.env.tmp"
 RAW_FILE="$RUN_DIR/.ssm.json"
-OWNER="django:www-data"
+OWNER="facilitation:facilitation"
 
 mkdir -p "$RUN_DIR"
-# 750 root:www-data — root writes it; django (www-data group) can traverse; the
+# 750 root:facilitation — root writes it; only the site's own user can traverse; the
 # .env itself stays 640 so its contents remain protected (§3.5).
 chmod 750 "$RUN_DIR"
-chown root:www-data "$RUN_DIR"
+chown root:facilitation "$RUN_DIR"
 
 aws ssm get-parameters-by-path \
     --path "$SSM_PREFIX" \

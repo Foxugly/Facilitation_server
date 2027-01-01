@@ -4,17 +4,19 @@ After=network.target facilitation-env-fetch.service redis-server.service
 Requires=facilitation-env-fetch.service
 
 [Service]
-User=django
-Group=www-data
+User=facilitation
+Group=facilitation
 UMask=0027
-WorkingDirectory=/var/www/django_websites/Facilitation_server
+WorkingDirectory=/srv/facilitation/Facilitation_server
+Environment=STATIC_ROOT=/srv/facilitation/static
+Environment=MEDIA_ROOT_DIR=/srv/facilitation/media
 EnvironmentFile=/run/facilitation/.env
 # --pool=solo : le worker exécute lui-même les tâches, sans processus enfant. Il n'y en a
 # qu'une (rooms.tasks.expire_stale_rooms, un UPDATE toutes les 15 min) : deux enfants
 # coûtaient ~200 Mo à une machine qui manque de mémoire (incident du 2026-09-10).
-ExecStart=/var/www/django_websites/Facilitation_server/.venv/bin/celery -A config worker -l info --pool=solo
+ExecStart=/srv/facilitation/Facilitation_server/.venv/bin/celery -A config worker -l info --pool=solo
 # Durcissement (2026-10-09) : pas d'élévation de privilèges, /tmp privé, système en
-# lecture seule (/usr, /boot, /etc) — /var/www (pièces, beat) et /run restent inscriptibles.
+# lecture seule (/usr, /boot, /etc) — /srv et /run restent inscriptibles.
 NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=full
